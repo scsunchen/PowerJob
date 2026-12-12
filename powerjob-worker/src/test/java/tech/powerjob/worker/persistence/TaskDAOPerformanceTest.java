@@ -18,6 +18,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 任务持久化层 - 性能测试
@@ -26,6 +27,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @since 2024/2/4
  */
 @Slf4j(topic = "PERFORMANCE_TEST_LOGGER")
+@Tag("manual")
 public class TaskDAOPerformanceTest extends AbstractTaskDAOTest {
 
     private static final int INSERT_NUM = 100000;

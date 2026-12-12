@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Date;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Test the query method
@@ -21,6 +22,7 @@ import java.util.List;
  * @since 1/16/21
  */
 @Slf4j
+@Tag("integration")
 class TestQuery extends ClientInitializer {
 
     @Test

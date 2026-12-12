@@ -14,6 +14,7 @@ import tech.powerjob.common.request.query.InstancePageQuery;
 import tech.powerjob.common.response.InstanceInfoDTO;
 import tech.powerjob.common.response.JobInfoDTO;
 import tech.powerjob.common.response.ResultDTO;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Test cases for {@link PowerJobClient}
@@ -23,6 +24,7 @@ import tech.powerjob.common.response.ResultDTO;
  * @since 2020/4/15
  */
 @Slf4j
+@Tag("integration")
 class TestClient extends ClientInitializer {
 
     public static final long JOB_ID = 1L;

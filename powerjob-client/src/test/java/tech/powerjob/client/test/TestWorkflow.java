@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 /**
  * Test cases for {@link PowerJobClient} workflow.
@@ -27,6 +28,7 @@ import java.util.List;
  * @author Echo009
  * @since 2020/6/2
  */
+@Tag("integration")
 class TestWorkflow extends ClientInitializer {
 
     private static final long WF_ID = 2;

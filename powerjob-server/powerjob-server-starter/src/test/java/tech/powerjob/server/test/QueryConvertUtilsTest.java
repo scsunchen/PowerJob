@@ -16,6 +16,7 @@ import jakarta.annotation.Resource;
 
 import java.util.Date;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 /**
  * test QueryConvertUtils
@@ -24,6 +25,7 @@ import java.util.List;
  * @since 2021/1/16
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Tag("integration")
 public class QueryConvertUtilsTest {
 
     @Resource

@@ -8,6 +8,7 @@ import tech.powerjob.common.response.ResultDTO;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.ForkJoinPool;
+import org.junit.jupiter.api.Tag;
 
 /**
  * TestConcurrencyControl
@@ -15,6 +16,7 @@ import java.util.concurrent.ForkJoinPool;
  * @author tjq
  * @since 1/16/21
  */
+@Tag("integration")
 class TestConcurrencyControl extends ClientInitializer {
 
     @Test

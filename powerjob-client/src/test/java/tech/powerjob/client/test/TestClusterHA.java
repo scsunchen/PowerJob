@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import tech.powerjob.common.response.JobInfoDTO;
 import tech.powerjob.common.response.ResultDTO;
 import tech.powerjob.common.utils.CommonUtils;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 测试容灾能力
@@ -14,6 +15,7 @@ import tech.powerjob.common.utils.CommonUtils;
  * @since 2024/8/11
  */
 @Slf4j
+@Tag("integration")
 public class TestClusterHA extends ClientInitializer {
 
     @Test

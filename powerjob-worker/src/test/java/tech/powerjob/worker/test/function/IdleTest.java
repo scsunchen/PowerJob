@@ -11,6 +11,7 @@ import tech.powerjob.worker.core.tracker.task.heavy.HeavyTaskTracker;
 import tech.powerjob.worker.pojo.request.ProcessorTrackerStatusReportReq;
 import tech.powerjob.worker.pojo.request.TaskTrackerStartTaskReq;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 空闲测试
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
  * @author tjq
  * @since 2020/6/17
  */
+@Tag("manual")
 public class IdleTest extends CommonTest {
 
     @Test

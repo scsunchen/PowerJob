@@ -98,7 +98,8 @@ class SpringDatasourceSqlProcessorTest {
 
     @Test
     public void testQuery() {
-        SpringDatasourceSqlProcessor.SqlParams insertParams = constructSqlParam("insert into test_table (id, content) values (1, '?');insert into test_table (id, content) values (0, 'Fight for a better tomorrow')");
+        // 使用独立主键，避免与其他用例共享静态数据源时互相污染
+        SpringDatasourceSqlProcessor.SqlParams insertParams = constructSqlParam("insert into test_table (id, content) values (101, '?');insert into test_table (id, content) values (100, 'Fight for a better tomorrow')");
         springDatasourceSqlProcessor.process0(TestUtils.genTaskContext(JSON.toJSONString(insertParams)));
 
         SpringDatasourceSqlProcessor.SqlParams queryParams = constructSqlParam("select * from test_table");

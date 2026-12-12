@@ -1,6 +1,7 @@
 package tech.powerjob.official.processors.impl.sql;
 
 import com.alibaba.fastjson.JSONObject;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tech.powerjob.official.processors.TestUtils;
 import tech.powerjob.official.processors.util.SecurityUtils;
@@ -14,6 +15,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 2021/3/14
  */
 class DynamicDatasourceSqlProcessorTest {
+
+    /**
+     * 安全开关是 JVM 级 System Property，测试间必须清理，否则会污染 testSecurity
+     */
+    @AfterEach
+    void clearSecurityProperty() {
+        System.clearProperty(SecurityUtils.ENABLE_DYNAMIC_SQL_PROCESSOR);
+    }
 
     @Test
     void testSecurity() throws Exception {
@@ -32,11 +41,12 @@ class DynamicDatasourceSqlProcessorTest {
         JSONObject params = new JSONObject();
 
         // connection info
-        params.put("jdbcUrl", "jdbc:mysql://localhost:3306/powerjob-daily?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai");
-        params.put("user", "root");
-        params.put("password", "No1Bug2Please3!");
+        // 使用 H2 内存库，避免单元测试强依赖本地 MySQL 实例
+        params.put("jdbcUrl", "jdbc:h2:mem:dynamic_sql_processor_test;DB_CLOSE_DELAY=-1");
+        params.put("user", "sa");
+        params.put("password", "");
 
-        params.put("sql", "select * from job_info");
+        params.put("sql", "create table if not exists job_info (id bigint primary key, job_name varchar(255))");
         params.put("showResult", true);
 
         String jobParams = params.toJSONString();

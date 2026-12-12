@@ -8,6 +8,7 @@ import tech.powerjob.common.enums.Protocol;
 import tech.powerjob.common.exception.PowerJobException;
 import tech.powerjob.remote.framework.cs.CSInitializer;
 
+import java.lang.reflect.Modifier;
 import java.util.Optional;
 import java.util.Set;
 
@@ -46,6 +47,10 @@ class CSInitializerFactory {
         log.info("[CSInitializerFactory] scan subTypeOf CSInitializer: {}", cSInitializerClzSet);
 
         for (Class<? extends CSInitializer> clz : cSInitializerClzSet) {
+            // 跳过接口、抽象类、匿名类、非静态内部类等无法通过无参构造实例化的类型
+            if (!isInstantiable(clz)) {
+                continue;
+            }
             try {
                 CSInitializer csInitializer = clz.getDeclaredConstructor().newInstance();
                 String type = csInitializer.type();
@@ -55,11 +60,17 @@ class CSInitializerFactory {
                 }
             } catch (Exception e) {
                 log.error("[CSInitializerFactory] new instance for CSInitializer[{}] failed, maybe you should provide a non-parameter constructor", clz);
-                ExceptionUtils.rethrow(e);
             }
         }
 
         throw new PowerJobException(String.format("can't load CSInitializer[%s], ensure your package name start with 'tech.powerjob' and import the dependencies!", targetType));
+    }
+
+    private static boolean isInstantiable(Class<?> clz) {
+        if (clz.isInterface() || Modifier.isAbstract(clz.getModifiers()) || clz.isAnonymousClass() || clz.isLocalClass()) {
+            return false;
+        }
+        return !clz.isMemberClass() || Modifier.isStatic(clz.getModifiers());
     }
 
     /**

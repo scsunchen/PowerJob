@@ -50,8 +50,11 @@
     <properties>
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
+        <!-- Spring 6 起 @RequestParam/@PathVariable 不再能从字节码推断参数名，必须显式开启 -parameters -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         
-        <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
         <maven-source-plugin.version>3.2.1</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.2.0</maven-javadoc-plugin.version>
         <maven-jar-plugin.version>3.2.0</maven-jar-plugin.version>
@@ -71,6 +74,22 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- 默认只跑单元测试：manual（手工/超长耗时）与 integration（需外部 MySQL/MongoDB）通过 @Tag 排除 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <excludedGroups>manual,integration</excludedGroups>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
     <profiles>
         <!-- 发布到中央仓库，需要使用 mvn xxx -Prelease 启用 -->
         <profile>
@@ -84,6 +103,8 @@
                         <version>${maven-compiler-plugin.version}</version>
                         <configuration>
                             <release>${maven.compiler.release}</release>
+                            <!-- Spring 6 起不再从字节码局部变量表推断参数名，@RequestParam/@PathVariable 必须依赖 -parameters -->
+                            <parameters>true</parameters>
                         </configuration>
                     </plugin>
                     <!-- Package source codes -->
@@ -178,6 +199,8 @@
                         <version>${maven-compiler-plugin.version}</version>
                         <configuration>
                             <release>${maven.compiler.release}</release>
+                            <!-- Spring 6 起不再从字节码局部变量表推断参数名，@RequestParam/@PathVariable 必须依赖 -parameters -->
+                            <parameters>true</parameters>
                         </configuration>
                     </plugin>
                     <!-- Edit MANIFEST.MF -->
@@ -197,6 +220,22 @@
                 </plugins>
             </build>
         </profile>
+        <!-- 全量测试：mvn test -Pfull-tests （会跑手工与集成用例，需准备好 MySQL/MongoDB） -->
+        <profile>
+            <id>full-tests</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludedGroups combine.self="override"/>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
     </profiles>
 
 </project>

@@ -12,6 +12,7 @@ import java.lang.management.MemoryMXBean;
 import java.lang.management.OperatingSystemMXBean;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 测试监控指标
@@ -19,6 +20,7 @@ import java.util.List;
  * @author tjq
  * @since 2020/8/1
  */
+@Tag("manual")
 public class MonitorTest {
 
     private static final OperatingSystemMXBean osMXBean = ManagementFactory.getOperatingSystemMXBean();

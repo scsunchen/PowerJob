@@ -9,6 +9,7 @@ import tech.powerjob.common.response.PageResult;
 import tech.powerjob.common.response.PowerResultDTO;
 import tech.powerjob.common.response.ResultDTO;
 import tech.powerjob.common.serialize.JsonUtils;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 测试任务实例
@@ -17,6 +18,7 @@ import tech.powerjob.common.serialize.JsonUtils;
  * @since 2025/8/17
  */
 @Slf4j
+@Tag("integration")
 public class TestInstance extends ClientInitializer {
 
     private static final Long jobId = 1L;

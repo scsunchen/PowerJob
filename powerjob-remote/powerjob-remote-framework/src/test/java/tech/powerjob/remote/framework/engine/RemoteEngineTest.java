@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import tech.powerjob.remote.framework.base.Address;
 import tech.powerjob.remote.framework.engine.impl.PowerJobRemoteEngine;
 
+import java.util.Collections;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -23,6 +25,7 @@ class RemoteEngineTest {
         EngineConfig engineConfig = new EngineConfig();
         engineConfig.setType("TEST");
         engineConfig.setBindAddress(new Address().setHost("127.0.0.1").setPort(10086));
+        engineConfig.setActorList(Collections.emptyList());
         remoteEngine.start(engineConfig);
     }
 }

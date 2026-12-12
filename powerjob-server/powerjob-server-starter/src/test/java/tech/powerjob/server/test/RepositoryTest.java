@@ -23,6 +23,7 @@ import tech.powerjob.server.persistence.remote.repository.WorkflowInstanceInfoRe
 import jakarta.annotation.Resource;
 import java.util.Date;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 数据库层测试
@@ -32,6 +33,7 @@ import java.util.List;
  */
 //@ActiveProfiles("daily")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Tag("integration")
 public class RepositoryTest {
 
     @Resource

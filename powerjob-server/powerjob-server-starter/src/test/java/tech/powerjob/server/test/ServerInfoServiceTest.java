@@ -15,6 +15,7 @@ import jakarta.transaction.Transactional;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import org.junit.jupiter.api.Tag;
 
 /**
  * test server info
@@ -23,6 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * @since 2021/2/21
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Tag("integration")
 public class ServerInfoServiceTest {
 
     @Resource

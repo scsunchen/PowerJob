@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit4.SpringRunner;
 
 import jakarta.annotation.Resource;
+import org.junit.jupiter.api.Tag;
 
 /**
  * 服务测试
@@ -18,6 +19,7 @@ import jakarta.annotation.Resource;
  */
 //@ActiveProfiles("daily")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Tag("integration")
 public class ServiceTest {
 
     @Resource
