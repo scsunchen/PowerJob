@@ -48,9 +48,9 @@
     </modules>
 
     <properties>
-        <java.version>1.8</java.version>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+        
         <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
         <maven-source-plugin.version>3.2.1</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.2.0</maven-javadoc-plugin.version>
@@ -83,10 +83,7 @@
                         <artifactId>maven-compiler-plugin</artifactId>
                         <version>${maven-compiler-plugin.version}</version>
                         <configuration>
-                            <source>${java.version}</source>
-                            <target>${java.version}</target>
-                            <testSource>${java.version}</testSource>
-                            <testTarget>${java.version}</testTarget>
+                            <release>${maven.compiler.release}</release>
                         </configuration>
                     </plugin>
                     <!-- Package source codes -->
@@ -180,10 +177,7 @@
                         <artifactId>maven-compiler-plugin</artifactId>
                         <version>${maven-compiler-plugin.version}</version>
                         <configuration>
-                            <source>${java.version}</source>
-                            <target>${java.version}</target>
-                            <testSource>${java.version}</testSource>
-                            <testTarget>${java.version}</testTarget>
+                            <release>${maven.compiler.release}</release>
                         </configuration>
                     </plugin>
                     <!-- Edit MANIFEST.MF -->
