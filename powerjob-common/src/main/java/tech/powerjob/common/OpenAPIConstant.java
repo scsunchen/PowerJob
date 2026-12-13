@@ -59,6 +59,14 @@ public class OpenAPIConstant {
     public static final String RETRY_WORKFLOW_INSTANCE = "/retryWfInstance";
     public static final String FETCH_WORKFLOW_INSTANCE_INFO = "/fetchWfInstanceInfo";
     public static final String MARK_WORKFLOW_NODE_AS_SUCCESS = "/markWorkflowNodeAsSuccess";
+    /**
+     * 人工节点：提交处理结果（通过/驳回），可携带业务页面填写的数据
+     */
+    public static final String SUBMIT_HUMAN_NODE = "/submitHumanNode";
+    /**
+     * 人工节点：查询待人工处理的节点
+     */
+    public static final String QUERY_PENDING_HUMAN_NODE = "/queryPendingHumanNode";
 
     /* ************* 鉴权 ************* */
 

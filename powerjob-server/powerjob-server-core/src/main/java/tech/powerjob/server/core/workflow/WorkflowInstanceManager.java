@@ -16,6 +16,7 @@ import tech.powerjob.common.enums.WorkflowInstanceStatus;
 import tech.powerjob.common.enums.WorkflowNodeType;
 import tech.powerjob.common.exception.PowerJobException;
 import tech.powerjob.common.model.PEWorkflowDAG;
+import tech.powerjob.server.core.workflow.human.HumanNodeService.HumanNodeConfig;
 import tech.powerjob.common.serialize.JsonUtils;
 import tech.powerjob.common.utils.CommonUtils;
 import tech.powerjob.common.enums.SwitchableStatus;
@@ -27,6 +28,8 @@ import tech.powerjob.server.core.service.UserService;
 import tech.powerjob.server.core.service.WorkflowNodeHandleService;
 import tech.powerjob.server.core.uid.IdGenerateService;
 import tech.powerjob.server.core.workflow.algorithm.WorkflowDAGUtils;
+import tech.powerjob.server.core.workflow.hanlder.HumanNodeHandler;
+import tech.powerjob.server.core.workflow.human.HumanNodeService;
 import tech.powerjob.server.core.alarm.AlarmCenter;
 import tech.powerjob.server.core.alarm.module.WorkflowInstanceAlarm;
 import tech.powerjob.server.persistence.remote.model.*;
@@ -68,6 +71,8 @@ public class WorkflowInstanceManager {
     private final WorkflowNodeInfoRepository workflowNodeInfoRepository;
 
     private final WorkflowNodeHandleService workflowNodeHandleService;
+
+    private final HumanNodeService humanNodeService;
 
     /**
      * 创建工作流任务实例
@@ -254,6 +259,14 @@ public class WorkflowInstanceManager {
                 controlNodes = findControlNodes(readyNodes);
             }
             if (readyNodes.isEmpty()) {
+                // 流程可能停在人工节点上：此时不能判定为结束
+                if (WorkflowDAGUtils.hasPendingHumanNode(dag)) {
+                    wfInstanceInfo.setStatus(WorkflowInstanceStatus.RUNNING.getV());
+                    wfInstanceInfo.setDag(JSON.toJSONString(dag));
+                    workflowInstanceInfoRepository.saveAndFlush(wfInstanceInfo);
+                    log.info("[Workflow-{}|{}] workflowInstance({}) is waiting for human approval", wfInfo.getId(), wfInstanceId, wfInstanceId);
+                    return;
+                }
                 // 没有就绪的节点（所有节点都被禁用）
                 wfInstanceInfo.setFinishedTime(System.currentTimeMillis());
                 wfInstanceInfo.setDag(JSON.toJSONString(dag));
@@ -474,6 +487,103 @@ public class WorkflowInstanceManager {
             WorkflowNodeType nodeType = WorkflowNodeType.of(node.getNodeType());
             return nodeType.isControlNode();
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 人工节点提交处理结果，并驱动工作流继续推进
+     * <p>
+     * 业务数据保存在业务库，这里只把页面填写的数据写入工作流上下文（wfContext），
+     * 下游自动化任务通过 instanceParams 即可读到。
+     * 或签：任意一人提交即完成；会签：所有处理人都提交才完成；任意一人驳回则终止流程。
+     *
+     * @param appId        应用 ID，可选，传入时会校验归属
+     * @param wfInstanceId 工作流实例 ID
+     * @param nodeId       人工节点 ID
+     * @param operator     操作人
+     * @param approved     true=通过 false=驳回
+     * @param comment      备注
+     * @param dataJson     业务页面填写的数据（JSON 对象字符串），可为空
+     */
+    @UseCacheLock(type = "processWfInstance", key = "#wfInstanceId", concurrencyLevel = 1024)
+    public HumanNodeService.SubmitResult completeHumanNode(Long appId, Long wfInstanceId, Long nodeId, String operator,
+                                                           Boolean approved, String comment, String dataJson) {
+
+        Optional<WorkflowInstanceInfoDO> wfInstanceInfoOpt = workflowInstanceInfoRepository.findByWfInstanceId(wfInstanceId);
+        if (!wfInstanceInfoOpt.isPresent()) {
+            throw new PowerJobException("can't find workflow instance: " + wfInstanceId);
+        }
+        WorkflowInstanceInfoDO wfInstance = wfInstanceInfoOpt.get();
+        if (appId != null && wfInstance.getAppId() != null && !appId.equals(wfInstance.getAppId())) {
+            throw new PowerJobException("workflow instance is not belong to the app whose appId is " + appId);
+        }
+        if (wfInstance.getStatus() == null || wfInstance.getStatus() != WorkflowInstanceStatus.RUNNING.getV()) {
+            throw new PowerJobException("workflow instance is not running, current status: " + wfInstance.getStatus());
+        }
+
+        PEWorkflowDAG dag = JSON.parseObject(wfInstance.getDag(), PEWorkflowDAG.class);
+        PEWorkflowDAG.Node targetNode = null;
+        for (PEWorkflowDAG.Node node : dag.getNodes()) {
+            if (node.getNodeId().equals(nodeId)) {
+                targetNode = node;
+                break;
+            }
+        }
+        if (targetNode == null) {
+            throw new PowerJobException("can't find the node in current DAG!");
+        }
+        if (targetNode.getNodeType() == null || targetNode.getNodeType() != WorkflowNodeType.HUMAN.getCode()) {
+            throw new PowerJobException("node " + nodeId + " is not a human node!");
+        }
+        if (!humanNodeService.isWaitingNode(targetNode)) {
+            throw new PowerJobException("node " + nodeId + " is not waiting for human input!");
+        }
+
+        Map<String, String> wfContext = humanNodeService.parseContext(wfInstance.getWfContext());
+        Map<String, Object> data = new HashMap<>(8);
+        if (dataJson != null && !dataJson.trim().isEmpty()) {
+            Map<String, Object> parsed = JSON.parseObject(dataJson, new TypeReference<Map<String, Object>>() {
+            });
+            if (parsed != null) {
+                data = parsed;
+            }
+        }
+        boolean pass = approved == null || approved;
+        HumanNodeConfig config = HumanNodeConfig.parse(targetNode.getNodeParams());
+
+        HumanNodeService.SubmitResult result = humanNodeService.submit(wfContext, targetNode, config, operator, pass, comment, data);
+        wfInstance.setWfContext(JSON.toJSONString(wfContext));
+        wfInstance.setGmtModified(new Date());
+
+        // 会签未集齐，工作流保持等待，只落库上下文
+        if (!result.isFinished()) {
+            wfInstance.setDag(JSON.toJSONString(dag));
+            workflowInstanceInfoRepository.saveAndFlush(wfInstance);
+            return result;
+        }
+
+        targetNode.setFinishedTime(CommonUtils.formatTime(System.currentTimeMillis()));
+        if (result.isApproved()) {
+            targetNode.setStatus(InstanceStatus.SUCCEED.getV());
+            targetNode.setResult(HumanNodeService.RESULT_HUMAN_COMPLETED);
+            wfInstance.setDag(JSON.toJSONString(dag));
+            // 回到 WAITING 才能被 start 重新调度
+            wfInstance.setStatus(WorkflowInstanceStatus.WAITING.getV());
+            workflowInstanceInfoRepository.saveAndFlush(wfInstance);
+
+            WorkflowInfoDO wfInfo = workflowInfoRepository.findById(wfInstance.getWorkflowId())
+                    .orElseThrow(() -> new PowerJobException("can't find workflow info by id: " + wfInstance.getWorkflowId()));
+            log.info("[Workflow-{}|{}] human node({}) completed by {}, continue the workflow",
+                    wfInstance.getWorkflowId(), wfInstanceId, nodeId, operator);
+            start(wfInfo, wfInstanceId);
+        } else {
+            targetNode.setStatus(InstanceStatus.FAILED.getV());
+            targetNode.setResult(HumanNodeService.RESULT_HUMAN_REJECTED);
+            wfInstance.setDag(JSON.toJSONString(dag));
+            log.info("[Workflow-{}|{}] human node({}) rejected by {}, stop the workflow",
+                    wfInstance.getWorkflowId(), wfInstanceId, nodeId, operator);
+            handleWfInstanceFinalStatus(wfInstance, "人工节点被驳回，操作人：" + operator, WorkflowInstanceStatus.FAILED);
+        }
+        return result;
     }
 
     private boolean isFinish(PEWorkflowDAG dag) {

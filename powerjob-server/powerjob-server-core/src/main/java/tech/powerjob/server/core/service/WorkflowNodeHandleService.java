@@ -79,7 +79,10 @@ public class WorkflowNodeHandleService {
         ControlNodeHandler controlNodeHandler = (ControlNodeHandler) findMatchingHandler(node);
         node.setStartTime(CommonUtils.formatTime(System.currentTimeMillis()));
         controlNodeHandler.handle(node, dag, wfInstanceInfo);
-        node.setFinishedTime(CommonUtils.formatTime(System.currentTimeMillis()));
+        // 等待外部信号（人工审批）的节点此时并未完成，不能写入完成时间
+        if (!controlNodeHandler.waitForExternalSignal()) {
+            node.setFinishedTime(CommonUtils.formatTime(System.currentTimeMillis()));
+        }
     }
 
 

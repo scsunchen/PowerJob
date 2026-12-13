@@ -15,7 +15,9 @@ import tech.powerjob.server.core.instance.InstanceService;
 import tech.powerjob.server.core.service.AppInfoService;
 import tech.powerjob.server.core.service.CacheService;
 import tech.powerjob.server.core.service.JobService;
+import tech.powerjob.server.core.workflow.WorkflowInstanceManager;
 import tech.powerjob.server.core.workflow.WorkflowInstanceService;
+import tech.powerjob.server.core.workflow.human.HumanNodeService;
 import tech.powerjob.server.core.workflow.WorkflowService;
 import tech.powerjob.server.openapi.security.OpenApiSecurityService;
 import tech.powerjob.server.persistence.remote.model.JobInfoDO;
@@ -47,7 +49,8 @@ class OpenApiLegacyContractTest {
         ReflectionTestUtils.setField(interceptor, "openApiSecurityService", security);
         ReflectionTestUtils.setField(interceptor, "enableOpenApiAuth", true);
         OpenAPIController controller = new OpenAPIController(mock(AppInfoService.class), jobs, instances,
-                mock(WorkflowService.class), mock(WorkflowInstanceService.class), security, cache);
+                mock(WorkflowService.class), mock(WorkflowInstanceService.class), security, cache,
+                mock(WorkflowInstanceManager.class));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ControllerExceptionHandler()).addInterceptors(interceptor).build();
         when(jobs.fetchAllJob(anyLong())).thenReturn(Collections.emptyList());

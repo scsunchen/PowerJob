@@ -98,6 +98,28 @@ public class WorkflowDAGUtils {
 
 
     /**
+     * 判断 DAG 中是否存在正在等待人工审批的节点
+     * 用于区分"所有节点都被禁用"和"流程停在人工节点"两种情况
+     *
+     * @param dag 点线表示法的DAG图
+     * @return true 表示有节点在等人审批
+     */
+    public static boolean hasPendingHumanNode(PEWorkflowDAG dag) {
+        if (dag == null || dag.getNodes() == null) {
+            return false;
+        }
+        for (PEWorkflowDAG.Node node : dag.getNodes()) {
+            if (node.getNodeType() != null
+                    && node.getNodeType() == WorkflowNodeType.HUMAN.getCode()
+                    && node.getStatus() != null
+                    && node.getStatus() == InstanceStatus.RUNNING.getV()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Add by Echo009 on 2021/02/08
      * 获取准备好的节点（非完成状态的节点且，前置依赖节点为空或者均处于完成状态）
      * 注意，这里会直接将当前 disable（enable = false）的节点的状态置为完成

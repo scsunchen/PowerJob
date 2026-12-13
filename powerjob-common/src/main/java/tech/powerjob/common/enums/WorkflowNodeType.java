@@ -25,6 +25,11 @@ public enum WorkflowNodeType {
      */
     NESTED_WORKFLOW(3,false),
 
+    /**
+     * 人工节点（等待外部审批后推进，不依赖 worker 执行）
+     */
+    HUMAN(4,true),
+
     ;
 
     private final int code;

@@ -21,7 +21,9 @@ import tech.powerjob.server.core.instance.InstanceService;
 import tech.powerjob.server.core.service.AppInfoService;
 import tech.powerjob.server.core.service.CacheService;
 import tech.powerjob.server.core.service.JobService;
+import tech.powerjob.server.core.workflow.WorkflowInstanceManager;
 import tech.powerjob.server.core.workflow.WorkflowInstanceService;
+import tech.powerjob.server.core.workflow.human.HumanNodeService;
 import tech.powerjob.server.core.workflow.WorkflowService;
 import tech.powerjob.server.openapi.security.OpenApiSecurityService;
 import tech.powerjob.server.persistence.remote.model.WorkflowInfoDO;
@@ -55,6 +57,9 @@ public class OpenAPIController {
     private final OpenApiSecurityService openApiSecurityService;
 
     private final CacheService cacheService;
+
+    private final WorkflowInstanceManager workflowInstanceManager;
+
 
 
     @PostMapping(OpenAPIConstant.ASSERT)
@@ -264,6 +269,37 @@ public class OpenAPIController {
     @PostMapping(OpenAPIConstant.FETCH_WORKFLOW_INSTANCE_INFO)
     public ResultDTO<WorkflowInstanceInfoDTO> fetchWorkflowInstanceInfo(Long wfInstanceId, Long appId) {
         return ResultDTO.success(workflowInstanceService.fetchWorkflowInstanceInfo(wfInstanceId, appId));
+    }
+
+    /**
+     * 人工节点：提交处理结果（通过/驳回），并回传业务页面填写的数据
+     * <p>
+     * 业务数据由业务系统保存在自己的库中，这里只把数据写回工作流上下文，供下游自动化任务读取。
+     *
+     * @param wfInstanceId 工作流实例 ID
+     * @param nodeId       人工节点 ID
+     * @param operator     操作人标识，配置了处理人时会校验
+     * @param approved     true=通过 false=驳回，默认通过
+     * @param comment      备注
+     * @param data         业务页面填写的数据，JSON 对象字符串，例如 {"version":"1.2.0","window":"22:00"}
+     * @param appId        应用 ID，可选，传入时会校验归属
+     */
+    @PostMapping(OpenAPIConstant.SUBMIT_HUMAN_NODE)
+    public ResultDTO<String> submitHumanNode(Long wfInstanceId, Long nodeId, String operator, Boolean approved,
+                                             String comment, String data, Long appId) {
+        HumanNodeService.SubmitResult result = workflowInstanceManager.completeHumanNode(appId, wfInstanceId, nodeId, operator, approved, comment, data);
+        return ResultDTO.success(result.getMessage());
+    }
+
+    /**
+     * 人工节点：查询待处理节点
+     *
+     * @param wfInstanceId 工作流实例 ID，传入时只查该实例
+     * @param appId        应用 ID，不传 wfInstanceId 时按应用查询
+     */
+    @PostMapping(OpenAPIConstant.QUERY_PENDING_HUMAN_NODE)
+    public ResultDTO<Object> queryPendingHumanNode(Long wfInstanceId, Long appId) {
+        return ResultDTO.success(workflowInstanceService.queryPendingHumanNodes(wfInstanceId, appId));
     }
 
     private void checkInstanceIdValid(Long instanceId, Long appId) {

@@ -18,5 +18,13 @@ public interface ControlNodeHandler extends WorkflowNodeHandlerMarker {
      */
     void handle(PEWorkflowDAG.Node node, PEWorkflowDAG dag, WorkflowInstanceInfoDO wfInstanceInfo);
 
+    /**
+     * 是否等待外部信号（如人工审批）
+     * 返回 true 时，引擎不会给节点写入完成时间，节点保持 RUNNING 状态直到外部事件推进
+     */
+    default boolean waitForExternalSignal() {
+        return false;
+    }
+
 
 }

@@ -17,13 +17,19 @@ import tech.powerjob.server.common.utils.SpringUtils;
 import tech.powerjob.server.core.instance.InstanceService;
 import tech.powerjob.server.core.lock.UseCacheLock;
 import tech.powerjob.server.core.workflow.algorithm.WorkflowDAGUtils;
+import tech.powerjob.server.core.workflow.human.HumanNodeService;
+import tech.powerjob.server.core.workflow.human.HumanNodeService.HumanNodeConfig;
 import tech.powerjob.server.persistence.remote.model.WorkflowInfoDO;
 import tech.powerjob.server.persistence.remote.model.WorkflowInstanceInfoDO;
 import tech.powerjob.server.persistence.remote.repository.WorkflowInfoRepository;
 import tech.powerjob.server.persistence.remote.repository.WorkflowInstanceInfoRepository;
 import tech.powerjob.server.remote.server.redirector.DesignateServer;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -46,6 +52,61 @@ public class WorkflowInstanceService {
     private final WorkflowInstanceManager workflowInstanceManager;
 
     private final WorkflowInfoRepository workflowInfoRepository;
+
+    private final HumanNodeService humanNodeService;
+
+
+    /**
+     * 查询待人工处理的节点
+     * <p>
+     * 业务系统据此创建自己的待办，业务数据仍保存在业务库。
+     *
+     * @param wfInstanceId 工作流实例 ID，传入时只查该实例
+     * @param appId        应用 ID，wfInstanceId 为空时按应用查询全部运行中的实例
+     * @return 待处理节点列表
+     */
+    public List<Map<String, Object>> queryPendingHumanNodes(Long wfInstanceId, Long appId) {
+
+        List<WorkflowInstanceInfoDO> instances = new ArrayList<>();
+        if (wfInstanceId != null) {
+            WorkflowInstanceInfoDO wfInstance = wfInstanceInfoRepository.findByWfInstanceId(wfInstanceId)
+                    .orElseThrow(() -> new IllegalArgumentException("can't find workflow instance by wfInstanceId: " + wfInstanceId));
+            if (appId != null && !Objects.equals(appId, wfInstance.getAppId())) {
+                throw new PowerJobException("Permission Denied!");
+            }
+            instances.add(wfInstance);
+        } else {
+            if (appId == null) {
+                throw new PowerJobException("wfInstanceId and appId can't be null at the same time!");
+            }
+            instances.addAll(wfInstanceInfoRepository.findByAppIdAndStatus(appId, WorkflowInstanceStatus.RUNNING.getV()));
+        }
+
+        List<Map<String, Object>> res = new ArrayList<>();
+        for (WorkflowInstanceInfoDO wfInstance : instances) {
+            if (wfInstance.getStatus() == null || wfInstance.getStatus() != WorkflowInstanceStatus.RUNNING.getV()) {
+                continue;
+            }
+            PEWorkflowDAG dag = JSON.parseObject(wfInstance.getDag(), PEWorkflowDAG.class);
+            if (dag == null || dag.getNodes() == null) {
+                continue;
+            }
+            for (PEWorkflowDAG.Node node : humanNodeService.listWaitingNodes(dag)) {
+                HumanNodeConfig config = HumanNodeConfig.parse(node.getNodeParams());
+                Map<String, Object> item = new HashMap<>(16);
+                item.put("appId", wfInstance.getAppId());
+                item.put("workflowId", wfInstance.getWorkflowId());
+                item.put("wfInstanceId", wfInstance.getWfInstanceId());
+                item.put("nodeId", node.getNodeId());
+                item.put("nodeName", node.getNodeName());
+                item.put("startTime", node.getStartTime());
+                item.put("config", config);
+                item.put("submissions", humanNodeService.fetchNodeSubmissions(wfInstance.getWfContext(), node.getNodeId()));
+                res.add(item);
+            }
+        }
+        return res;
+    }
 
     /**
      * 停止工作流实例（入口）

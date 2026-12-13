@@ -53,4 +53,12 @@ public interface WorkflowInstanceInfoRepository extends JpaRepository<WorkflowIn
      * @return 工作流实例列表
      */
     List<WorkflowInstanceInfoDO> findByAppIdInAndStatusAndExpectedTriggerTimeLessThan(List<Long> appIds, int status, long time);
+
+    /**
+     * 查询某个应用下指定状态的工作流实例，用于查询待处理的人工节点
+     * @param appId 应用 ID
+     * @param status 状态
+     * @return 工作流实例列表
+     */
+    List<WorkflowInstanceInfoDO> findByAppIdAndStatus(Long appId, int status);
 }

@@ -27,7 +27,7 @@ class OpenApiCredentialLoggingTest {
         request.setExtra(Collections.singletonMap("secret", canary));
         OpenApiSecurityService security = mock(OpenApiSecurityService.class);
         when(security.authAppByParam(request)).thenThrow(new IllegalStateException(canary));
-        OpenAPIController controller = new OpenAPIController(null, null, null, null, null, security, null);
+        OpenAPIController controller = new OpenAPIController(null, null, null, null, null, security, null, null);
         Logger logger = (Logger) LoggerFactory.getLogger(OpenAPIController.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
